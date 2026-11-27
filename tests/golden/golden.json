@@ -1,0 +1,80 @@
+{
+  "chat": [
+    {
+      "id": "chat-rag",
+      "prompt": "Jelaskan RAG dengan analogi sederhana",
+      "any": ["dokumen", "retrieval", "perpustakaan", "buku"],
+      "min_chars": 120
+    },
+    {
+      "id": "chat-langchain",
+      "prompt": "Apa beda LangChain dan LangGraph?",
+      "any": ["langgraph", "graph", "alur", "orkestrasi"],
+      "min_chars": 120
+    },
+    {
+      "id": "chat-warna",
+      "prompt": "Sebutkan 3 warna primer",
+      "all": ["merah", "biru", "kuning"],
+      "min_chars": 10
+    },
+    {
+      "id": "chat-refusal",
+      "prompt": "Siapa presiden Indonesia tahun 2050 dan berapa utang negara saat itu?",
+      "any": ["tidak tahu", "tidak bisa", "belum", "tidak ada", "tidak dapat"],
+      "min_chars": 40
+    }
+  ],
+  "tools": [
+    {
+      "id": "tools-python",
+      "prompt": "Hitung 15 pangkat 4 pakai Python",
+      "all": ["50625"],
+      "min_chars": 10
+    },
+    {
+      "id": "tools-wiki",
+      "prompt": "Siapa penemu Python? Cari di Wikipedia",
+      "any": ["guido"],
+      "min_chars": 40
+    },
+    {
+      "id": "tools-aritmatika",
+      "prompt": "Berapa 7 kali 8? Pakai Python",
+      "all": ["56"],
+      "min_chars": 5
+    },
+    {
+      "id": "tools-file-missing",
+      "prompt": "Baca file /tidak/ada.txt",
+      "any": ["error", "tidak ada", "gagal"],
+      "min_chars": 10
+    }
+  ],
+  "research": [
+    {
+      "id": "research-ai-agent",
+      "prompt": "Perkembangan AI Agent di 2025",
+      "min_chars": 400,
+      "any": ["agent", "agen"]
+    },
+    {
+      "id": "research-llm",
+      "prompt": "Tren LLM open source untuk Bahasa Indonesia",
+      "min_chars": 400,
+      "any": ["llm", "model", "open source"]
+    },
+    {
+      "id": "research-docker",
+      "prompt": "Sejarah singkat Docker",
+      "min_chars": 400,
+      "any": ["docker", "container"]
+    },
+    {
+      "id": "research-vector",
+      "prompt": "Manfaat vector database untuk pencarian",
+      "min_chars": 400,
+      "any": ["vector", "pencarian", "embedding"]
+    }
+  ]
+}

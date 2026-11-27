@@ -1,0 +1,118 @@
+<aside
+  class="flex h-full w-[272px] max-w-[85vw] flex-col gap-1 overflow-hidden border-r border-subtle bg-base-200 p-4"
+  [class.sidebar-rail]="store.railCollapsed()"
+>
+  <div class="flex items-center gap-3 px-2 pb-5 pt-2" [class.rail-center]="store.railCollapsed()">
+    <div class="brand-mark grid size-10 shrink-0 place-items-center rounded-xl">
+      <span class="material-icons text-xl">hub</span>
+    </div>
+    <div class="min-w-0 rail-hide">
+      <p class="font-semibold leading-tight">Lang Stack</p>
+      <p class="flex items-center gap-1.5 text-xs text-muted">
+        <span
+          class="status"
+          [class.status-success]="online() === true"
+          [class.status-error]="online() === false"
+        ></span>
+        {{ online() === null ? 'Mengecek...' : (online() ? 'Online' : 'Offline') }}
+      </p>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="btn btn-primary w-full gap-2 rounded-xl shadow-lg shadow-primary/25"
+    [class.justify-start]="!store.railCollapsed()"
+    [class.rail-center]="store.railCollapsed()"
+    [attr.aria-label]="store.railCollapsed() ? 'Chat Baru' : null"
+    [title]="store.railCollapsed() ? 'Chat Baru' : ''"
+    (click)="newChat()"
+  >
+    <span class="material-icons text-lg">add</span>
+    <span class="rail-hide">Chat Baru</span>
+  </button>
+
+  <nav aria-label="Navigasi agent" class="mt-6">
+    <p class="rail-hide px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Agent</p>
+    <ul class="flex flex-col gap-1">
+      @for (m of modes; track m.value) {
+        <li>
+          <button
+            type="button"
+            class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 hover:bg-base-300"
+            [class.rail-center]="store.railCollapsed()"
+            [class.bg-primary-soft]="store.mode() === m.value"
+            [class.text-primary]="store.mode() === m.value"
+            [class.text-base-content/70]="store.mode() !== m.value"
+            [attr.aria-current]="store.mode() === m.value ? 'page' : null"
+            [attr.aria-label]="store.railCollapsed() ? m.label : null"
+            [title]="m.description"
+            (click)="go(m.value)"
+          >
+            <span class="material-icons text-lg">{{ m.icon }}</span>
+            <span class="rail-hide flex min-w-0 flex-col text-left">
+              <span>{{ m.label }}</span>
+              <span class="text-[11px] font-normal text-muted">{{ m.description }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <nav aria-label="Riwayat percakapan" class="rail-hide mt-6 min-h-0 flex-1 overflow-y-auto">
+    <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Riwayat</p>
+    @if (store.conversations().length === 0) {
+      <p class="px-3 text-xs text-muted">Belum ada percakapan.</p>
+    }
+    <ul class="flex flex-col gap-1">
+      @for (c of store.conversations(); track c.id) {
+        <li class="group relative">
+          <button
+            type="button"
+            class="flex w-full flex-col items-start rounded-xl px-3 py-2 text-left transition duration-150 hover:bg-base-300"
+            [class.bg-primary-soft]="store.activeId() === c.id"
+            [attr.aria-current]="store.activeId() === c.id ? 'true' : null"
+            (click)="openConversation(c.id)"
+          >
+            <span class="w-full truncate text-sm font-medium">{{ c.title }}</span>
+            <span class="text-[11px] text-muted">{{ relativeTime(c.updatedAt) }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-square absolute right-1 top-1.5 opacity-0 transition duration-150 group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label="Hapus percakapan"
+            title="Hapus"
+            (click)="removeConversation($event, c.id)"
+          >
+            <span class="material-icons text-sm">close</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <nav aria-label="Layanan" class="mt-6">
+    <p class="rail-hide px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Tools</p>
+    <ul class="flex flex-col gap-1">
+      @for (link of links; track link.label) {
+        <li>
+          <a
+            [href]="linkUrl(link)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-base-content/70 transition duration-150 hover:bg-base-300 hover:text-base-content"
+            [class.rail-center]="store.railCollapsed()"
+            [attr.aria-label]="store.railCollapsed() ? link.label : null"
+            [title]="store.railCollapsed() ? link.label : ''"
+            (click)="store.navOpen.set(false)"
+          >
+            <span class="material-icons text-lg">{{ link.icon }}</span>
+            <span class="flex-1 rail-hide">{{ link.label }}</span>
+            <span class="material-icons text-base text-muted rail-hide">open_in_new</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+</aside>

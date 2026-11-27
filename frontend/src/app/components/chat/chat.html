@@ -1,0 +1,192 @@
+<!-- Header: segmented tab + aksi -->
+<header class="flex h-[78px] shrink-0 items-center justify-between gap-3 border-b border-subtle bg-base-100/90 px-4 backdrop-blur md:px-6">
+  <div class="flex min-w-0 items-center gap-2">
+    <button
+      type="button"
+      class="btn btn-ghost btn-square btn-sm md:hidden"
+      aria-label="Buka menu"
+      (click)="store.navOpen.set(true)"
+    >
+      <span class="material-icons">menu</span>
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-ghost btn-square btn-sm hidden md:inline-flex xl:hidden"
+      [attr.aria-label]="store.railCollapsed() ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+      [attr.aria-pressed]="store.railCollapsed()"
+      [title]="store.railCollapsed() ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+      (click)="store.railCollapsed.set(!store.railCollapsed())"
+    >
+      <span class="material-icons">{{ store.railCollapsed() ? 'chevron_right' : 'chevron_left' }}</span>
+    </button>
+
+    <div role="tablist" aria-label="Mode agent" class="flex min-w-0 items-center gap-1 overflow-x-auto rounded-2xl bg-base-200 p-1">
+      @for (m of modes; track m.value) {
+        <button
+          type="button"
+          role="tab"
+          class="flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          [class.bg-primary]="store.mode() === m.value"
+          [class.text-primary-content]="store.mode() === m.value"
+          [class.shadow-md]="store.mode() === m.value"
+          [class.text-muted]="store.mode() !== m.value"
+          [class.hover:text-base-content]="store.mode() !== m.value"
+          [attr.aria-selected]="store.mode() === m.value"
+          [attr.tabindex]="store.mode() === m.value ? 0 : -1"
+          [title]="m.description"
+          (click)="store.setMode(m.value)"
+        >
+          <span class="material-icons text-base">{{ m.icon }}</span>
+          <span class="hidden sm:inline">{{ m.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="flex items-center gap-1">
+    <button
+      type="button"
+      class="btn btn-ghost btn-circle btn-sm"
+      [attr.aria-label]="theme.current() === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+      [title]="theme.current() === 'dark' ? 'Mode terang' : 'Mode gelap'"
+      (click)="theme.toggle()"
+    >
+      <span class="material-icons">{{ theme.current() === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-circle btn-sm"
+      title="Percakapan baru"
+      aria-label="Percakapan baru"
+      [disabled]="store.loading() || isEmpty()"
+      (click)="store.clear()"
+    >
+      <span class="material-icons">add_comment</span>
+    </button>
+  </div>
+</header>
+
+<!-- Workspace -->
+<div class="relative min-h-0 flex-1">
+  <div
+    #scroller
+    (scroll)="onScroll()"
+    class="h-full overflow-y-auto overscroll-contain px-4 md:px-8"
+  >
+    @if (isEmpty()) {
+      <!-- Welcome state -->
+      <div class="relative mx-auto flex min-h-full max-w-3xl flex-col items-center justify-center gap-6 py-10 text-center">
+        <div class="brand-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-96" aria-hidden="true"></div>
+        <div class="dot-grid pointer-events-none absolute right-0 top-10 -z-10 h-40 w-40" aria-hidden="true"></div>
+
+        <div class="brand-mark grid size-[92px] place-items-center rounded-[28px]">
+          <span class="material-icons text-5xl">hub</span>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <h1 class="text-4xl font-bold tracking-tight md:text-[2.75rem] md:leading-tight">
+            Chat dengan <span class="text-gradient">Agent Smart</span>
+          </h1>
+          <p class="mx-auto max-w-xl text-base text-muted md:text-lg">
+            {{ subtitle() }}
+          </p>
+        </div>
+
+        <ul class="mt-2 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (s of suggestions(); track s.text) {
+            <li>
+              <button
+                type="button"
+                class="group flex h-full w-full items-center gap-3 rounded-3xl border border-subtle bg-base-100 p-4 text-left text-sm font-medium shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                [disabled]="store.loading()"
+                (click)="send(s.text)"
+              >
+                <span
+                  class="grid size-10 shrink-0 place-items-center rounded-2xl"
+                  [class.bg-primary-soft]="s.tone === 'primary'"
+                  [class.text-primary]="s.tone === 'primary'"
+                  [class.bg-success/15]="s.tone === 'success'"
+                  [class.text-success]="s.tone === 'success'"
+                  [class.bg-warning/15]="s.tone === 'warning'"
+                  [class.text-warning]="s.tone === 'warning'"
+                >
+                  <span class="material-icons text-lg">{{ s.icon }}</span>
+                </span>
+                <span class="flex-1 leading-snug">{{ s.text }}</span>
+                <span class="material-icons text-lg text-muted transition duration-150 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true">arrow_forward</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    } @else {
+      <!-- Conversation -->
+      <div class="mx-auto flex max-w-3xl flex-col gap-6 py-8">
+        @for (msg of store.messages(); track msg.id) {
+          <app-message-bubble
+            class="msg-in block"
+            [message]="msg"
+            (copy)="copy($event)"
+            (regenerate)="regenerate(msg.id)"
+          />
+        }
+      </div>
+    }
+  </div>
+
+  @if (!isEmpty() && !stickToBottom()) {
+    <button
+      type="button"
+      class="btn btn-circle btn-sm absolute bottom-4 left-1/2 -translate-x-1/2 border-subtle bg-base-100 shadow-lg"
+      aria-label="Gulir ke pesan terbaru"
+      title="Ke pesan terbaru"
+      (click)="scrollToBottom()"
+    >
+      <span class="material-icons">south</span>
+    </button>
+  }
+</div>
+
+<!-- Composer -->
+<footer class="shrink-0 bg-base-100 px-4 pb-4 pt-2 md:px-8">
+  <div class="mx-auto max-w-3xl">
+    <div class="flex items-end gap-2 rounded-[32px] border border-subtle bg-base-100 p-2 pl-4 shadow-xl shadow-primary/5 transition duration-150 focus-within:border-primary/50 focus-within:shadow-primary/15">
+      <textarea
+        aria-label="Pesan"
+        class="field-sizing-content max-h-40 min-h-12 flex-1 px-2 resize-none bg-transparent py-3 text-sm leading-relaxed placeholder:text-muted focus:outline-none disabled:opacity-60"
+        rows="1"
+        [placeholder]="placeholder()"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        (keydown.enter)="onEnter($event)"
+        [disabled]="store.loading()"
+      ></textarea>
+      <button
+        type="button"
+        class="btn btn-primary btn-circle size-12 shrink-0 shadow-md shadow-primary/30"
+        [attr.aria-label]="store.loading() ? 'Sedang memproses' : 'Kirim pesan'"
+        [title]="store.loading() ? 'Sedang memproses' : 'Kirim'"
+        [disabled]="store.loading() || !draft().trim()"
+        (click)="send()"
+      >
+        @if (store.loading()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        } @else {
+          <span class="material-icons">arrow_upward</span>
+        }
+      </button>
+    </div>
+    <p class="mt-2 text-center text-xs text-muted">
+      Enter untuk mengirim · Shift+Enter untuk baris baru
+    </p>
+  </div>
+</footer>
+
+@if (toast(); as t) {
+  <div class="toast toast-end toast-bottom z-50" role="status" aria-live="polite">
+    <div class="alert text-sm shadow-lg" [class.alert-error]="t.kind === 'error'" [class.alert-success]="t.kind === 'success'">
+      <span>{{ t.text }}</span>
+    </div>
+  </div>
+}

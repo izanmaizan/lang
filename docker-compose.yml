@@ -1,0 +1,106 @@
+services:
+
+  # ── Nginx Reverse Proxy — satu pintu port 80 ──────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: lang-nginx
+    restart: unless-stopped
+    ports:
+      - "5000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - lang
+      - langflow
+      - langfuse-server
+
+  # ── Frontend Angular ─────────────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: lang-frontend
+    restart: unless-stopped
+    depends_on:
+      - lang
+
+  # ── Lang API (LangChain + LangGraph) ─────────────────────────────────────
+  lang:
+    build: .
+    container_name: lang
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ROUTER_BASE_URL: http://host.docker.internal:20130/v1
+      LANGFUSE_PUBLIC_KEY: "pk-lf-lang-local"
+      LANGFUSE_SECRET_KEY: "sk-lf-lang-local"
+      LANGFUSE_HOST: "http://langfuse-server:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - langfuse-server
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8765/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── LangFlow (Visual Builder UI) ─────────────────────────────────────────
+  langflow:
+    image: langflowai/langflow:latest
+    container_name: langflow
+    restart: unless-stopped
+    ports:
+      - "7860:7860"
+    environment:
+      LANGFLOW_LANGCHAIN_CACHE: InMemoryCache
+      OPENAI_API_KEY: ${ROUTER_API_KEY}
+      OPENAI_API_BASE: http://host.docker.internal:20130/v1
+      LANGFLOW_SUPERUSER: admin
+      LANGFLOW_SUPERUSER_PASSWORD: admin123
+      LANGFLOW_AUTO_LOGIN: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - langflow_data:/root/.langflow
+
+  # ── Langfuse (Tracing + Monitoring) ──────────────────────────────────────
+  langfuse-server:
+    image: ghcr.io/langfuse/langfuse:2
+    container_name: langfuse
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - langfuse-db
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_SECRET: changeme-local-secret
+      SALT: changeme-local-salt
+      NEXTAUTH_URL: http://localhost:3000
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+      # Bootstrap otomatis: org, project, dan API key untuk lang (lokal saja).
+      LANGFUSE_INIT_ORG_ID: "lang"
+      LANGFUSE_INIT_ORG_NAME: "Lang"
+      LANGFUSE_INIT_PROJECT_ID: "lang-stack"
+      LANGFUSE_INIT_PROJECT_NAME: "Lang Stack"
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: "pk-lf-lang-local"
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: "sk-lf-lang-local"
+      LANGFUSE_INIT_USER_EMAIL: "admin@lang.local"
+      LANGFUSE_INIT_USER_NAME: "admin"
+      LANGFUSE_INIT_USER_PASSWORD: "admin123"
+
+  langfuse-db:
+    image: postgres:16-alpine
+    container_name: langfuse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_db_data:/var/lib/postgresql/data
+
+volumes:
+  langflow_data:
+  langfuse_db_data:

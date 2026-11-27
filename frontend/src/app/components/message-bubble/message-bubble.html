@@ -1,0 +1,75 @@
+@if (isUser()) {
+  <!-- Pesan user: kanan, surface ungu lembut, maks 75% -->
+  <div class="flex flex-col items-end gap-1">
+    <div class="max-w-[75%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-primary-soft px-4 py-3 text-sm leading-relaxed text-base-content">{{ message().content }}</div>
+    <time class="text-[11px] text-muted">{{ message().timestamp | date: 'HH:mm' }}</time>
+  </div>
+} @else {
+  <!-- Pesan assistant: kiri, tanpa bubble besar -->
+  <div class="flex gap-3">
+    <div class="grid size-8 shrink-0 place-items-center rounded-xl bg-base-300 text-primary" aria-hidden="true">
+      <span class="material-icons text-base">smart_toy</span>
+    </div>
+
+    <div class="min-w-0 flex-1">
+      <div class="mb-1 flex items-center gap-2 text-xs text-muted">
+        <span class="font-medium text-base-content/80">{{ modeInfo()?.label }}</span>
+        <time>{{ message().timestamp | date: 'HH:mm' }}</time>
+      </div>
+
+      @if (message().loading) {
+        <div class="flex items-center gap-2 py-2 text-sm text-muted" role="status">
+          <span class="loading loading-dots loading-sm text-primary"></span>
+          <span>Agent sedang berpikir...</span>
+        </div>
+      } @else {
+        <div
+          class="md text-[15px] leading-7"
+          [class.text-error]="message().error"
+          [innerHTML]="html()"
+        ></div>
+
+        @for (entry of meta(); track entry.title) {
+          <details class="collapse collapse-arrow mt-3 rounded-2xl border border-subtle bg-base-200">
+            <summary class="collapse-title min-h-0 py-3 text-sm font-medium">{{ entry.title }}</summary>
+            <div class="collapse-content md text-sm" [innerHTML]="entry.html"></div>
+          </details>
+        }
+
+        @if (!message().error) {
+          <div class="mt-2 flex items-center gap-1">
+            <button
+              type="button"
+              class="btn btn-ghost btn-xs gap-1 text-muted"
+              [attr.aria-label]="copied() ? 'Tersalin' : 'Salin jawaban'"
+              [title]="copied() ? 'Tersalin' : 'Salin'"
+              (click)="onCopy()"
+            >
+              <span class="material-icons text-sm">{{ copied() ? 'check' : 'content_copy' }}</span>
+              <span class="hidden sm:inline">{{ copied() ? 'Tersalin' : 'Salin' }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-xs gap-1 text-muted"
+              aria-label="Generate ulang jawaban"
+              title="Generate ulang"
+              (click)="regenerate.emit()"
+            >
+              <span class="material-icons text-sm">refresh</span>
+              <span class="hidden sm:inline">Ulangi</span>
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs mt-2 gap-1 text-error"
+            (click)="regenerate.emit()"
+          >
+            <span class="material-icons text-sm">refresh</span>
+            Coba lagi
+          </button>
+        }
+      }
+    </div>
+  </div>
+}
